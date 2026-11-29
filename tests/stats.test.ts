@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import { computeStats } from "../lib/stats.ts"
-import { computePopularity } from "../lib/utils.ts"
+import { computeStats } from "../lib/stats"
+import { computePopularity } from "../lib/utils"
 
 describe("computeStats", () => {
   it("returns safe defaults when idea list is empty", () => {
