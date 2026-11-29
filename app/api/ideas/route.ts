@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
+import { randomUUID } from "node:crypto"
 import { prisma } from "@/lib/prisma"
 import { DEFAULT_USER_ID } from "@/lib/utils"
+import { createIdeaSchema, ideaIdSchema } from "@/lib/validation"
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
@@ -71,68 +73,85 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const body = await request.json()
+  try {
+    const body = await request.json()
+    const parsed = createIdeaSchema.safeParse(body)
 
-  const {
-    title,
-    description,
-    problemStatement,
-    category,
-    difficulty,
-    marketPotential,
-  } = body
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          error: "Invalid request payload.",
+          details: parsed.error.flatten().fieldErrors,
+        },
+        { status: 400 }
+      )
+    }
 
-  if (
-    !title?.trim() ||
-    !description?.trim() ||
-    !problemStatement?.trim() ||
-    !category ||
-    !difficulty ||
-    !marketPotential
-  ) {
+    const { title, description, problemStatement, category, difficulty, marketPotential } =
+      parsed.data
+
+    const existing = await prisma.idea.findUnique({
+      where: { title },
+    })
+
+    if (existing) {
+      return NextResponse.json(
+        { error: "An idea with this title already exists." },
+        { status: 409 }
+      )
+    }
+
+    const idea = await prisma.idea.create({
+      data: {
+        title,
+        description,
+        problemStatement,
+        category,
+        difficulty,
+        marketPotential,
+      },
+    })
+
+    return NextResponse.json(idea, { status: 201 })
+  } catch (err) {
+    const requestId = `req_${randomUUID()}`
+    console.error(`[${requestId}] POST /api/ideas failed:`, err)
     return NextResponse.json(
-      { error: "All fields are required." },
-      { status: 400 }
+      { error: "Something went wrong. Please try again.", requestId },
+      { status: 500 }
     )
   }
-
-  const existing = await prisma.idea.findUnique({
-    where: { title: title.trim() },
-  })
-
-  if (existing) {
-    return NextResponse.json(
-      { error: "An idea with this title already exists." },
-      { status: 409 }
-    )
-  }
-
-  const idea = await prisma.idea.create({
-    data: {
-      title: title.trim(),
-      description: description.trim(),
-      problemStatement: problemStatement.trim(),
-      category,
-      difficulty: parseInt(difficulty, 10),
-      marketPotential,
-    },
-  })
-
-  return NextResponse.json(idea, { status: 201 })
 }
 
 export async function PATCH(request: NextRequest) {
-  const { searchParams } = new URL(request.url)
-  const id = searchParams.get("id")
+  try {
+    const { searchParams } = new URL(request.url)
+    const parsedId = ideaIdSchema.safeParse(searchParams.get("id") ?? "")
 
-  if (!id) {
-    return NextResponse.json({ error: "ID is required." }, { status: 400 })
+    if (!parsedId.success) {
+      return NextResponse.json({ error: "Valid ID is required." }, { status: 400 })
+    }
+
+    const idea = await prisma.idea.update({
+      where: { id: parsedId.data },
+      data: { votes: { increment: 1 } },
+    })
+
+    return NextResponse.json(idea)
+  } catch (err: unknown) {
+    if (
+      typeof err === "object" &&
+      err !== null &&
+      "code" in err &&
+      (err as { code?: string }).code === "P2025"
+    ) {
+      return NextResponse.json({ error: "Idea not found." }, { status: 404 })
+    }
+    const requestId = `req_${randomUUID()}`
+    console.error(`[${requestId}] PATCH /api/ideas failed:`, err)
+    return NextResponse.json(
+      { error: "Something went wrong. Please try again.", requestId },
+      { status: 500 }
+    )
   }
-
-  const idea = await prisma.idea.update({
-    where: { id },
-    data: { votes: { increment: 1 } },
-  })
-
-  return NextResponse.json(idea)
 }

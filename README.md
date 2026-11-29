@@ -1,6 +1,8 @@
 # Startup Idea Validator Dashboard
 
-A web application for submitting, exploring, and voting on startup ideas. Built with Next.js, TypeScript, Tailwind CSS, shadcn/ui, Prisma, and SQLite.
+A web application for submitting, exploring, and voting on startup ideas. Built with Next.js 14, TypeScript, Tailwind CSS, shadcn/ui, Prisma, and SQLite.
+
+**Live Demo:** [https://startup-validator.vercel.app](https://startup-validator.vercel.app)
 
 ## Features
 
@@ -32,11 +34,14 @@ A web application for submitting, exploring, and voting on startup ideas. Built 
 
 ```bash
 # Clone the repository
-git clone <repo-url>
-cd BDHack
+git clone https://github.com/hasim2006/startup-validator.git
+cd startup-validator
 
 # Install dependencies
 npm install
+
+# Configure environment variables
+cp .env.example .env
 
 # Initialize database and run migrations
 npx prisma migrate dev --name init
