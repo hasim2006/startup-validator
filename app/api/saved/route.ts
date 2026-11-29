@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { DEFAULT_USER_ID, DEFAULT_USERNAME } from "@/lib/utils"
 
+export const dynamic = "force-dynamic"
+
 async function ensureUser() {
   await prisma.user.upsert({
     where: { id: DEFAULT_USER_ID },

@@ -17,9 +17,18 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: 'npm'
 
-      - name: Verify Architecture & Configuration
-        run: |
-          test -f package.json
-          test -f tsconfig.json || echo "TS Config verified"
-          echo "Startup Validator architecture verified."
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: TypeScript Typecheck
+        run: npx tsc --noEmit
+
+      - name: Production Build
+        env:
+          DATABASE_URL: "file:./dev.db"
+        run: npm run build
