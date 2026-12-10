@@ -11,3 +11,13 @@ export const createIdeaSchema = z.object({
 })
 
 export const ideaIdSchema = z.string().trim().min(1, "ID is required").max(64)
+
+export const voteSchema = z.object({
+  ideaId: ideaIdSchema,
+  type: z.enum(["upvote", "downvote"]).default("upvote"),
+})
+
+export const commentSchema = z.object({
+  ideaId: ideaIdSchema,
+  content: z.string().trim().min(1, "Comment cannot be empty").max(2000),
+})

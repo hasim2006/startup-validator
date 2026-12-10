@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server"
+import { timingSafeEqual } from "node:crypto"
+import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { DEFAULT_USER_ID, DEFAULT_USERNAME } from "@/lib/utils"
 
@@ -90,7 +91,23 @@ const SEED_COMMENTS = [
   { ideaIndex: 7, content: "We need this at our company. Standup meetings are such a time sink." },
 ]
 
-export async function POST() {
+export async function POST(request: NextRequest) {
+  const configuredSecret = process.env.SEED_SECRET?.trim()
+  if (configuredSecret) {
+    const auth = request.headers.get("authorization") || ""
+    const provided = auth.toLowerCase().startsWith("bearer ") ? auth.slice(7).trim() : ""
+    const a = Buffer.from(provided, "utf8")
+    const b = Buffer.from(configuredSecret, "utf8")
+    if (a.length !== b.length || !timingSafeEqual(a, b)) {
+      return NextResponse.json({ error: "Unauthorized seed invocation." }, { status: 401 })
+    }
+  } else if (process.env.NODE_ENV === "production") {
+    return NextResponse.json(
+      { error: "Seeding disabled in production unless SEED_SECRET is configured." },
+      { status: 403 }
+    )
+  }
+
   // Create default user
   await prisma.user.upsert({
     where: { id: DEFAULT_USER_ID },

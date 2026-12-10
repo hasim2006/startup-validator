@@ -2,8 +2,6 @@
 
 A web application for submitting, exploring, and voting on startup ideas. Built with Next.js 14, TypeScript, Tailwind CSS, shadcn/ui, Prisma, and SQLite.
 
-**Live Demo:** [https://startup-validator.vercel.app](https://startup-validator.vercel.app)
-
 ## Features
 
 - Submit startup ideas with title, description, problem statement, category, difficulty, and market potential
